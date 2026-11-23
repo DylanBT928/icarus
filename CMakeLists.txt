@@ -3,13 +3,13 @@ cmake_minimum_required(VERSION 3.23)
 set(CMAKE_SYSTEM_NAME Generic)
 set(CMAKE_SYSTEM_PROCESSOR x86_64)
 set(CMAKE_CXX_COMPILER x86_64-elf-g++)
-set(CMAKE_ASM_COMPILER x86_64-elf-gcc)
+set(CMAKE_ASM_NASM_OBJECT_FORMAT elf64)
 set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 
 project("icarus"
     VERSION 0.0
     DESCRIPTION "Experimental operating system built with C++ and GRUB"
-    LANGUAGES CXX ASM
+    LANGUAGES CXX ASM_NASM
 )
 
 set(CMAKE_CXX_STANDARD 23)

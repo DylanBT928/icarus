@@ -32,12 +32,13 @@
               cmake
               gdb
               gnumake
-              stable.grub2_efi
               mtools
+              nasm
               ninja
               pkgsCross.x86_64-embedded.buildPackages.binutils
               pkgsCross.x86_64-embedded.buildPackages.gcc
               qemu
+              stable.grub2_efi
               xorriso
             ];
           };
@@ -52,6 +53,7 @@
               cmake
               stable.grub2_efi
               mtools
+              nasm
               ninja
               pkgsCross.x86_64-embedded.buildPackages.binutils
               pkgsCross.x86_64-embedded.buildPackages.gcc

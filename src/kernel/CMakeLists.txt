@@ -1,5 +1,5 @@
 add_executable(kernel
-    boot.s
+    boot.asm
     kernel.cpp
 )
 

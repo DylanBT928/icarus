@@ -125,7 +125,7 @@ class Terminal
 
 extern "C" void kernel_main(std::uint32_t magic, std::uintptr_t multibootInfo)
 {
-    if (magic != 0xE85250D6)
+    if (magic != 0x36D76289)
     {
         // invalid Multiboot2 handoff
         return;
