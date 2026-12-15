@@ -1,0 +1,7 @@
+[default_config]
+assembler = "nasm"
+instruction_set = "x86/x86-64"
+
+[default_config.opts]
+compiler = "nasm"
+compile_flags_txt = ["-f", "elf64", "-o", "/dev/null"]
