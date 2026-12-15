@@ -2,7 +2,7 @@
 
 # icarus ☀️
 
-### Custom 32-bit x86 Kernel
+### Custom 64-bit x86 Kernel
 
 </div>
 
@@ -10,7 +10,7 @@ Icarus is a hobby kernel developed from scratch. We started this project for fun
 
 ## Prerequisites
 
-- [i686-elf cross-compiler](https://wiki.osdev.org/GCC_Cross-Compiler)
+- [x86_64-elf cross-compiler](https://wiki.osdev.org/GCC_Cross-Compiler)
 - CMake
 - Ninja
 - xorriso

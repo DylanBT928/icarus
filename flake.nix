@@ -122,7 +122,7 @@
           # and pauses CPU before booting until gdb unpauses
           # `gdb result/share/icarus/icarus`
           # and then
-          # `(gdb) remote target 127.0.0.1:1234`
+          # `(gdb) target remote 127.0.0.1:1234`
           packages.debug-runner = pkgs.writeShellScriptBin "icarus-debug" ''
             set -eu
 
