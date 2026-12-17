@@ -148,6 +148,12 @@ extern "C" void kernel_main(std::uint32_t magic, std::uintptr_t multibootInfo)
         return;
     }
 
+    const auto framebuffer{ bootInfo->framebuffer() };
+    if (framebuffer && framebuffer->type != Multiboot2::FramebufferType::EgaText)
+    {
+        return;
+    }
+
     Terminal terminal;
 
     terminal.writeString("for he knew to");

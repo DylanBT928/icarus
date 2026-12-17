@@ -4,6 +4,9 @@ add_executable(kernel
     multiboot2.cpp
 )
 
+# libstdc++ enables runtime assertions at -O0 but the kernel does not link its assertion handler
+target_compile_definitions(kernel PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:_GLIBCXX_NO_ASSERTIONS>")
+
 target_compile_options(kernel PRIVATE
     "$<$<COMPILE_LANGUAGE:CXX>:
         -Wall;
