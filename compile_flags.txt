@@ -1,3 +1,4 @@
+-std=c++23
 -ffreestanding
 -Wall
 -Wextra

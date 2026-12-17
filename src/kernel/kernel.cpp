@@ -1,3 +1,5 @@
+#include "multiboot2.hpp"
+
 #include <cstddef>
 #include <cstdint>
 
@@ -125,9 +127,24 @@ class Terminal
 
 extern "C" void kernel_main(std::uint32_t magic, std::uintptr_t multibootInfo)
 {
-    if (magic != 0x36D76289)
+    if (magic != Multiboot2::bootMagic)
     {
         // invalid Multiboot2 handoff
+        return;
+    }
+
+    constexpr std::uintptr_t identityMapEnd{ 1ULL << 32 };
+    if (multibootInfo >= identityMapEnd)
+    {
+        return;
+    }
+
+    const auto bootInfo{
+        Multiboot2::Information::parse(reinterpret_cast<const std::byte*>(multibootInfo),
+                                       identityMapEnd - multibootInfo)
+    };
+    if (bootInfo == std::nullopt)
+    {
         return;
     }
 

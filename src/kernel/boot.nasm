@@ -49,9 +49,7 @@ stack_top:
 alignb 4096
 pml4:       resq 512
 pdpt:       resq 512
-pdt:        resq 512
-pt0:        resq 512
-pt1:        resq 512
+pdts:       resq 4 * 512
 tables_end:
 
     section .text
@@ -85,27 +83,30 @@ _start:
 ; Clear the tables
 
     PAGE_FLAGS equ 0x03             ; present | writable
+    LARGE_PAGE equ 1 << 7
+    LARGE_PAGE_SIZE equ 2 * 1024 * 1024
 
-; Zero all five tables, including the high half of every entry.
+; zero the tables, including the high half of every entry
     xor eax, eax
     mov edi, pml4
     mov ecx, (tables_end - pml4) / 4
     rep stosd
 
     mov dword [pml4],    pdpt + PAGE_FLAGS
-    mov dword [pdpt],    pdt  + PAGE_FLAGS
-    mov dword [pdt],     pt0  + PAGE_FLAGS    ; virtual 0–2 MiB
-    mov dword [pdt + 8], pt1  + PAGE_FLAGS    ; virtual 2–4 MiB
+    mov dword [pdpt],      pdts + PAGE_FLAGS
+    mov dword [pdpt + 8],  pdts + 4096 + PAGE_FLAGS
+    mov dword [pdpt + 16], pdts + 8192 + PAGE_FLAGS
+    mov dword [pdpt + 24], pdts + 12288 + PAGE_FLAGS
 
-; pt0 and pt1 are contiguous, so the same loop fills both.
-    mov edi, pt0
-    mov ebx, PAGE_FLAGS
-    mov ecx, 2 * 512
-.SetEntry:
+; map the first 4 GiB so the 32-bit boot info pointer stays readable
+    mov edi, pdts
+    mov ebx, PAGE_FLAGS | LARGE_PAGE
+    mov ecx, 4 * 512
+.map_page:
     mov [edi], ebx
-    add ebx, 0x1000
+    add ebx, LARGE_PAGE_SIZE
     add edi, 8
-    loop .SetEntry
+    loop .map_page
 
     mov eax, pml4
     mov cr3, eax

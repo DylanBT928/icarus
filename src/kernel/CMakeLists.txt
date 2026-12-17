@@ -1,6 +1,7 @@
 add_executable(kernel
     boot.nasm
     kernel.cpp
+    multiboot2.cpp
 )
 
 target_compile_options(kernel PRIVATE
