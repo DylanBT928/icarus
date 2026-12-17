@@ -75,6 +75,7 @@
               mkdir -p "$out/share/icarus"
               cp icarus.iso "$out/share/icarus/icarus.iso"
               cp src/kernel/icarus "$out/share/icarus/icarus"
+              cp isodir/boot/licenses/Terminus-OFL.txt "$out/share/icarus/"
               runHook postInstall
             '';
 

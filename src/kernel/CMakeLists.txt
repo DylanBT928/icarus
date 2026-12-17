@@ -1,5 +1,6 @@
 add_executable(kernel
     boot.nasm
+    font.cpp
     kernel.cpp
     multiboot2.cpp
 )

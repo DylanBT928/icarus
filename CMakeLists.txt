@@ -16,10 +16,12 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+set(TERMINUS_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/OFL.TXT")
+
 add_subdirectory(src/kernel)
-# add_subdirectory(src/libc)
 
 install(FILES bootloader/grub.cfg DESTINATION boot/grub)
+install(FILES "${TERMINUS_LICENSE}" DESTINATION boot/licenses RENAME Terminus-OFL.txt)
 
 find_program(GRUB_MKRESCUE_EXECUTABLE grub-mkrescue REQUIRED)
 
@@ -39,6 +41,7 @@ add_custom_command(
     DEPENDS
          kernel
          "${CMAKE_CURRENT_SOURCE_DIR}/bootloader/grub.cfg"
+         "${TERMINUS_LICENSE}"
          "${CMAKE_CURRENT_BINARY_DIR}/cmake_install.cmake"
          "${CMAKE_CURRENT_BINARY_DIR}/src/kernel/cmake_install.cmake"
 
