@@ -156,12 +156,6 @@ _start:
 
 bits 64
 
-VGA_TEXT_BUFFER_ADDR equ 0xb8000
-COLS equ 80
-ROWS equ 25
-BYTES_PER_CHARACTER equ 2
-VGA_TEXT_BUFFER_SIZE equ BYTES_PER_CHARACTER * COLS * ROWS
-
 Realm64:
     cli                           ; the code would probably be more reliable if you did this
                                   ; before even switching from real mode
@@ -171,11 +165,6 @@ Realm64:
     mov fs, ax
     mov gs, ax
     mov ss, ax
-
-    mov rdi, VGA_TEXT_BUFFER_ADDR
-    mov rax, 0
-    mov rcx, VGA_TEXT_BUFFER_SIZE / 8
-    rep stosq
 
     ; return magic GRUB values to proper registers
     lea rsp, [rel stack_top]

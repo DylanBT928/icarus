@@ -1,140 +1,164 @@
+#include "font.hpp"
 #include "multiboot2.hpp"
 
 #include <cstddef>
 #include <cstdint>
 
-class String
+// boot paging identity-maps only the first 4 GiB
+constexpr std::uintptr_t identityMapEnd{ 1ULL << 32 };
+
+enum class Color : std::uint32_t
 {
-  public:
-    constexpr static std::size_t strlen(const char* str)
-    {
-        std::size_t i{};
-        for (; str[i] != '\0'; ++i);
-        return i;
-    }
+    Black = 0x000000,
+    LightGreen = 0x55FF55,
+    LightRed = 0xFF5555,
+    White = 0xFFFFFF,
 };
 
-struct VGA
+class Framebuffer
 {
-    constexpr static std::uint8_t width{ 80 };
-    constexpr static std::uint8_t height{ 25 };
-    constexpr static std::uintptr_t memory{ 0xB8000 };
-
-    enum class Color : std::uint8_t
+  public:
+    static bool isSupported(const Multiboot2::FramebufferInfo& info)
     {
-        Black = 0,
-        Blue = 1,
-        Green = 2,
-        Cyan = 3,
-        Red = 4,
-        Magenta = 5,
-        Brown = 6,
-        LightGray = 7,
-        DarkGray = 8,
-        LightBlue = 9,
-        LightGreen = 10,
-        LightCyan = 11,
-        LightRed = 12,
-        LightMagenta = 13,
-        LightBrown = 14,
-        White = 15
-    };
-
-    constexpr static std::uint16_t entry(char c, Color color)
-    {
-        return static_cast<std::uint16_t>(c) | (static_cast<std::uint16_t>(color) << 8);
+        return info.type == Multiboot2::FramebufferType::RGB &&
+               info.rgb != std::nullopt &&
+               info.bitsPerPixel == 32 &&
+               info.width >= Font::width &&
+               info.height >= Font::height &&
+               info.pitch % sizeof(std::uint32_t) == 0 &&
+               info.physicalAddress % alignof(std::uint32_t) == 0 &&
+               info.physicalAddress != 0 &&
+               info.physicalAddress < identityMapEnd &&
+               static_cast<std::uint64_t>(info.pitch) * info.height <= identityMapEnd - info.physicalAddress;
     }
 
-    constexpr static std::uint8_t entryColor(Color fg, Color bg)
+    explicit Framebuffer(const Multiboot2::FramebufferInfo& info)
+        : width{ info.width },
+          height{ info.height },
+          pixels{ reinterpret_cast<volatile std::uint32_t*>(info.physicalAddress) },
+          stride{ info.pitch / sizeof(std::uint32_t) },
+          rgb{ *info.rgb }
     {
-        return static_cast<std::uint8_t>(fg) | (static_cast<std::uint8_t>(bg) << 4);
     }
+
+    std::uint32_t pack(Color color) const
+    {
+        const auto value{ static_cast<std::uint32_t>(color) };
+        return packChannel(value >> 16, rgb.red) |
+               packChannel((value >> 8) & 0xFF, rgb.green) |
+               packChannel(value & 0xFF, rgb.blue);
+    }
+
+    volatile std::uint32_t* scanline(std::size_t y) const
+    {
+        return pixels + y * stride;
+    }
+
+    void clear(std::uint32_t pixel) const
+    {
+        for (std::size_t y{}; y < height; ++y)
+        {
+            auto* line{ scanline(y) };
+            for (std::size_t x{}; x < width; ++x)
+            {
+                line[x] = pixel;
+            }
+        }
+    }
+
+    const std::size_t width;
+    const std::size_t height;
+
+  private:
+    static std::uint32_t packChannel(std::uint32_t value, Multiboot2::ColorField field)
+    {
+        const auto maxValue{ (std::uint64_t{ 1 } << field.size) - 1 };
+        return static_cast<std::uint32_t>(((value * maxValue + 127) / 255) << field.position);
+    }
+
+    volatile std::uint32_t* pixels;
+    std::size_t stride; // pixels per scanline, including padding
+    Multiboot2::RgbLayout rgb;
 };
 
 class Terminal
 {
   public:
-    Terminal()
-        : row{}, col{},
-          color{ VGA::entryColor(VGA::Color::White, VGA::Color::Black) },
-          buffer{ reinterpret_cast<std::uint16_t*>(VGA::memory) }
+    explicit Terminal(const Framebuffer& framebuffer)
+        : framebuffer{ framebuffer },
+          columns{ framebuffer.width / Font::width },
+          rows{ framebuffer.height / Font::height },
+          foreground{ framebuffer.pack(Color::White) },
+          background{ framebuffer.pack(Color::Black) }
     {
-        for (std::size_t y{}; y < VGA::height; ++y)
-        {
-            for (std::size_t x{}; x < VGA::width; ++x)
-            {
-                buffer[y * VGA::width + x] = VGA::entry(' ', color);
-            }
-        }
+        framebuffer.clear(background);
     }
 
-    void setColor(VGA::Color newColor)
+    void setColor(Color color)
     {
-        color = newColor;
-    }
-
-    void putEntryAt(char c, VGA::Color color, std::size_t x, std::size_t y)
-    {
-        buffer[y * VGA::width + x] = VGA::entry(c, color);
+        foreground = framebuffer.pack(color);
     }
 
     void putChar(char c)
     {
         if (c == '\n')
         {
-            col = 0;
-
-            if (++row == VGA::height)
-            {
-                row = 0;
-            }
-
+            nextLine();
             return;
         }
 
-        putEntryAt(c, color, col, row);
-
-        if (++col == VGA::width)
+        auto code{ static_cast<std::uint8_t>(c) };
+        if (code < Font::firstChar || code > Font::lastChar)
         {
-            col = 0;
+            code = '?';
+        }
 
-            if (++row == VGA::height)
+        const auto& glyph{ Font::glyphs[code - Font::firstChar] };
+        for (std::size_t y{}; y < Font::height; ++y)
+        {
+            auto* line{ framebuffer.scanline(row * Font::height + y) + col * Font::width };
+            for (std::size_t x{}; x < Font::width; ++x)
             {
-                row = 0;
+                line[x] = (glyph[y] & (0x80u >> x)) != 0 ? foreground : background;
             }
         }
-    }
 
-    void write(const char* str, std::size_t size)
-    {
-        for (std::size_t i{}; i < size; ++i)
+        if (++col == columns)
         {
-            putChar(str[i]);
+            nextLine();
         }
     }
 
     void writeString(const char* str)
     {
-        write(str, String::strlen(str));
+        for (; *str != '\0'; ++str)
+        {
+            putChar(*str);
+        }
     }
 
   private:
-    std::size_t row;
-    std::size_t col;
-    VGA::Color color;
-    volatile std::uint16_t* buffer;
+    void nextLine()
+    {
+        col = 0;
+        if (++row == rows)
+        {
+            row = 0;
+        }
+    }
+
+    const Framebuffer& framebuffer;
+    std::size_t columns;
+    std::size_t rows;
+    std::size_t row{};
+    std::size_t col{};
+    std::uint32_t foreground;
+    std::uint32_t background;
 };
 
 extern "C" void kernel_main(std::uint32_t magic, std::uintptr_t multibootInfo)
 {
-    if (magic != Multiboot2::bootMagic)
-    {
-        // invalid Multiboot2 handoff
-        return;
-    }
-
-    constexpr std::uintptr_t identityMapEnd{ 1ULL << 32 };
-    if (multibootInfo >= identityMapEnd)
+    if (magic != Multiboot2::bootMagic || multibootInfo >= identityMapEnd)
     {
         return;
     }
@@ -143,27 +167,28 @@ extern "C" void kernel_main(std::uint32_t magic, std::uintptr_t multibootInfo)
         Multiboot2::Information::parse(reinterpret_cast<const std::byte*>(multibootInfo),
                                        identityMapEnd - multibootInfo)
     };
-    if (bootInfo == std::nullopt)
+    if (!bootInfo)
     {
         return;
     }
 
-    const auto framebuffer{ bootInfo->framebuffer() };
-    if (framebuffer && framebuffer->type != Multiboot2::FramebufferType::EgaText)
+    const auto info{ bootInfo->framebuffer() };
+    if (!info || !Framebuffer::isSupported(*info))
     {
         return;
     }
 
-    Terminal terminal;
+    const Framebuffer framebuffer{ *info };
+    Terminal terminal{ framebuffer };
 
     terminal.writeString("for he knew to");
-    terminal.setColor(VGA::Color::LightGreen);
+    terminal.setColor(Color::LightGreen);
     terminal.writeString(" fall ");
-    terminal.setColor(VGA::Color::White);
+    terminal.setColor(Color::White);
     terminal.writeString("means to once have ");
-    terminal.setColor(VGA::Color::LightRed);
+    terminal.setColor(Color::LightRed);
     terminal.writeString("soared\n");
-    terminal.setColor(VGA::Color::White);
+    terminal.setColor(Color::White);
 
     terminal.writeString("welcome to icarus\n");
 }
