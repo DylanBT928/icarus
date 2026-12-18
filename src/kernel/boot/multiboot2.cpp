@@ -1,4 +1,4 @@
-#include "multiboot2.hpp"
+#include <kernel/boot/multiboot2.hpp>
 
 namespace
 {

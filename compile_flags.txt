@@ -5,3 +5,4 @@
 -Wpedantic
 -fno-exceptions
 -fno-rtti
+-Iinclude

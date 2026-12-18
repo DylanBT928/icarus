@@ -1,8 +1,8 @@
 // Printable ASCII glyphs derived from Terminus 4.49.1 (ter-u16n.bdf).
 // Copyright (C) 2020 Dimitar Toshkov Zhekov.
-// Licensed under the SIL Open Font License 1.1; see OFL.TXT alongside this file.
+// Licensed under the SIL Open Font License 1.1; see licenses/terminus-OFL.txt.
 
-#include "font.hpp"
+#include <kernel/console/font.hpp>
 
 const std::uint8_t Font::glyphs[lastChar - firstChar + 1][height] = {
     { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 }, // 0x20
