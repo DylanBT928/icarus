@@ -17,6 +17,11 @@ void Terminal::setColor(Color color)
     foreground = framebuffer.pack(color);
 }
 
+void Terminal::setBackgroundColor(Color color)
+{
+    background = framebuffer.pack(color);
+}
+
 void Terminal::putChar(char c)
 {
     if (c == '\n')

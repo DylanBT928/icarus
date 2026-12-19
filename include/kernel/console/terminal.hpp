@@ -11,6 +11,7 @@ class Terminal
     explicit Terminal(const Framebuffer& framebuffer);
 
     void setColor(Color color);
+    void setBackgroundColor(Color color);
     void putChar(char c);
     void writeString(const char* str);
 
