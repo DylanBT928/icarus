@@ -30,6 +30,12 @@ void Terminal::putChar(char c)
         return;
     }
 
+    if (c == '\t')
+    {
+        col += 4; // tab is 4 spaces
+        return;
+    }
+
     auto code{ static_cast<std::uint8_t>(c) };
     if (code < Font::firstChar || code > Font::lastChar)
     {
